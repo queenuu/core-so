@@ -1,0 +1,5 @@
+name: CoreSo
+version: 1.0
+main: com.daye.coreso.CoreSoPlugin
+author: daye
+description: 把 core-so（sing-box / xray 内核 .so）嵌进 BungeeCord 进程，跑通用流量代理。
