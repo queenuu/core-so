@@ -1,0 +1,14 @@
+{
+  "name": "core-so-node-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "通过 koffi 调用 libsingbox / libxray 动态库的示例",
+  "main": "demo.js",
+  "scripts": {
+    "singbox": "node demo.js singbox",
+    "xray": "node demo.js xray"
+  },
+  "dependencies": {
+    "koffi": "^2.9.0"
+  }
+}
