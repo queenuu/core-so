@@ -1,0 +1,13 @@
+{
+  "name": "core-so-paas-node",
+  "version": "1.0.0",
+  "private": true,
+  "description": "core-so-paas Node.js 入口：用 koffi 加载 libsingbox / libxray",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "koffi": "^2.16.4"
+  }
+}
