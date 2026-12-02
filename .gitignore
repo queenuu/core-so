@@ -1,0 +1,19 @@
+# 动态库由 dist/parts/ 还原，不入库（单文件 38-43 MB，超出 GitHub API 单次上传限制）
+dist/*.so
+
+# 依赖与构建产物
+node/node_modules/
+java/out/
+*.class
+
+# 本地环境与日志
+.env
+*.log
+
+# 系统文件
+.DS_Store
+
+# Appwrite 打包时由 deploy.py 临时生成的产物
+appwrite/*.so
+appwrite/index.html
+__pycache__/

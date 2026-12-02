@@ -1,0 +1,3 @@
+# Appwrite Functions（python-ml-3.11）只需标准库：
+# ctypes 加载 libxray-linux-<arch>.so，asyncio/socket 做 HTTP 转发。
+# 所以这里没有任何第三方依赖 —— 留空即可。

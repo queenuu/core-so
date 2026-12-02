@@ -1,0 +1,7 @@
+.git
+node/node_modules
+java/out
+**/*.class
+.env
+*.log
+.DS_Store
