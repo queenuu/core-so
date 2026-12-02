@@ -8,7 +8,7 @@
 #   docker build --build-arg APP_LANG=all    -t core-so-paas:all .
 #
 # 运行：
-#   docker run -p 8080:8080 -e CORE=singbox -e UUID=<uuid> -e SUB_KEY=<key> core-so-paas:py
+#   docker run -p 8080:8080 -e ENGINE=s -e UUID=<uuid> -e KEY=<key> core-so-paas:py
 FROM debian:bookworm-slim
 
 ARG APP_LANG=python
@@ -18,7 +18,7 @@ ARG TEMURIN_JDK=25
 ENV DEBIAN_FRONTEND=noninteractive \
     APP_LANG=${APP_LANG} \
     PORT=8080 \
-    CORE=singbox \
+    ENGINE=s \
     WS_PATH=/ws
 
 # 基础工具 + 按 APP_LANG 安装运行时。glibc（bookworm）与 .so 匹配，不用 Alpine/musl。

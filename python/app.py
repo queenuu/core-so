@@ -3,7 +3,7 @@
 
 一个 $PORT 同时提供：
   GET /            静态首页（返回 web/index.html）
-  GET /health      健康检查：200 + 当前语言、CORE_ENGINE、.so Status()
+  GET /health      健康检查：200 + 当前语言、ENGINE、.so Status()
   GET /sub?key=    订阅链接：VLESS+WS / Trojan+WS / VLESS+XHTTP（适配 PaaS 自动 HTTPS）
 
   路径                    协议              转发到
@@ -11,7 +11,7 @@
   /trojan                 Trojan + WS       127.0.0.1:18081
   /xhttp（仅 xray）       VLESS + XHTTP     127.0.0.1:18082（HTTP/流式原样转发）
 
-环境变量见 README.md 与 .env.example。
+环境变量见 README.md。
 """
 import asyncio
 import ctypes
@@ -55,12 +55,14 @@ def normalize_path(value, fallback):
 
 
 def load_settings():
-    # CORE_ENGINE 优先，CORE 作为旧名继续兼容
-    engine = (env("CORE_ENGINE") or env("CORE", "singbox") or "singbox").lower()
-    if engine in ("sing-box", "sing_box", "sb"):
+    # ENGINE 优先，CORE_ENGINE / CORE 作为旧名继续兼容；值 s=singbox、x=xray
+    engine = (env("ENGINE") or env("CORE_ENGINE") or env("CORE", "s") or "s").lower()
+    if engine in ("s", "sing-box", "sing_box", "sb"):
         engine = "singbox"
+    elif engine == "x":
+        engine = "xray"
     if engine not in ("singbox", "xray"):
-        sys.exit("[core-so-paas] CORE_ENGINE 只能是 singbox 或 xray，收到: %r" % engine)
+        sys.exit("[core-so-paas] ENGINE 只能是 s 或 x，收到: %r" % engine)
 
     port_text = env("PORT", "8080")
     try:
@@ -86,7 +88,7 @@ def load_settings():
 
     trojan_password = env("TROJAN_PASSWORD") or uuid
 
-    sub_key = env("SUB_KEY")
+    sub_key = env("KEY") or env("SUB_KEY")
     generated_key = False
     if not sub_key:
         sub_key = secrets.token_urlsafe(24)
@@ -481,7 +483,7 @@ class App:
                 if not self.settings["xhttp_enabled"]:
                     writer.write(response_bytes(501, json.dumps({
                         "ok": False,
-                        "error": "xhttp is only available with CORE_ENGINE=xray"})))
+                        "error": "xhttp is only available with ENGINE=x"})))
                     await writer.drain()
                     writer.close()
                     return
@@ -550,7 +552,7 @@ async def main_async(settings, core):
               settings["port"], settings["vless_path"], VLESS_PORT,
               settings["trojan_path"], TROJAN_PORT,
               (settings["xhttp_path"] + " -> %d" % XHTTP_PORT)
-              if settings["xhttp_enabled"] else "关闭（需要 CORE_ENGINE=xray）",
+              if settings["xhttp_enabled"] else "关闭（需要 ENGINE=x）",
               "web/index.html" if app.index is not None else "无（回退 JSON）"), flush=True)
 
     async with server:
@@ -582,11 +584,11 @@ def main():
     else:
         print("[core-so-paas] UUID = %s" % settings["uuid"], flush=True)
     if settings["generated_key"]:
-        print("[core-so-paas] SUB_KEY（自动生成，请保管好）= %s" % settings["sub_key"],
+        print("[core-so-paas] KEY（自动生成，请保管好）= %s" % settings["sub_key"],
               flush=True)
     else:
-        print("[core-so-paas] SUB_KEY = %s" % settings["sub_key"], flush=True)
-    print("[core-so-paas] 订阅路径 = /sub?key=<SUB_KEY>", flush=True)
+        print("[core-so-paas] KEY = %s" % settings["sub_key"], flush=True)
+    print("[core-so-paas] 订阅路径 = /sub?key=<KEY>", flush=True)
 
     try:
         asyncio.run(main_async(settings, core))

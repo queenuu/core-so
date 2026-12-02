@@ -26,7 +26,7 @@ import java.util.UUID;
  *
  * 一个 $PORT 同时提供：
  *   GET /            静态首页（返回 web/index.html）
- *   GET /health      健康检查：200 + 当前语言、CORE_ENGINE、.so Status()
+ *   GET /health      健康检查：200 + 当前语言、ENGINE、.so Status()
  *   GET /sub?key=    订阅链接：VLESS+WS / Trojan+WS / VLESS+XHTTP（适配 PaaS 自动 HTTPS）
  *
  *   路径                    协议              转发到
@@ -34,7 +34,7 @@ import java.util.UUID;
  *   /trojan                 Trojan + WS       127.0.0.1:18081
  *   /xhttp（仅 xray）       VLESS + XHTTP     127.0.0.1:18082（HTTP/流式原样转发）
  *
- * 环境变量见 README.md 与 .env.example。
+ * 环境变量见 README.md。
  * 启动：java --enable-native-access=ALL-UNNAMED -cp java/out App
  */
 public final class App {
@@ -81,11 +81,11 @@ public final class App {
             System.out.println("[core-so-paas] UUID = " + settings.uuid());
         }
         if (settings.generatedKey()) {
-            System.out.println("[core-so-paas] SUB_KEY（自动生成，请保管好）= " + settings.subKey());
+            System.out.println("[core-so-paas] KEY（自动生成，请保管好）= " + settings.subKey());
         } else {
-            System.out.println("[core-so-paas] SUB_KEY = " + settings.subKey());
+            System.out.println("[core-so-paas] KEY = " + settings.subKey());
         }
-        System.out.println("[core-so-paas] 订阅路径 = /sub?key=<SUB_KEY>");
+        System.out.println("[core-so-paas] 订阅路径 = /sub?key=<KEY>");
 
         ServerSocket server = new ServerSocket();
         server.setReuseAddress(true);
@@ -107,7 +107,7 @@ public final class App {
                 + " | trojan-ws " + settings.trojanPath() + " -> " + TROJAN_PORT
                 + " | xhttp " + (settings.xhttpEnabled()
                         ? settings.xhttpPath() + " -> " + XHTTP_PORT
-                        : "关闭（需要 CORE_ENGINE=xray）")
+                        : "关闭（需要 ENGINE=x）")
                 + " | 首页=" + (indexHtml != null ? "web/index.html" : "无（回退 JSON）"));
 
         while (running) {
@@ -139,13 +139,16 @@ public final class App {
     // ------------------------------------------------------------ 环境变量
 
     private static Settings loadSettings() {
-        // CORE_ENGINE 优先，CORE 作为旧名继续兼容
-        String engine = env("CORE_ENGINE", env("CORE", "singbox")).toLowerCase(Locale.ROOT);
-        if (engine.equals("sing-box") || engine.equals("sing_box") || engine.equals("sb")) {
+        // ENGINE 优先，CORE_ENGINE / CORE 作为旧名继续兼容；值 s=singbox、x=xray
+        String engine = env("ENGINE", env("CORE_ENGINE", env("CORE", "s"))).toLowerCase(Locale.ROOT);
+        if (engine.equals("s") || engine.equals("sing-box") || engine.equals("sing_box")
+                || engine.equals("sb")) {
             engine = "singbox";
+        } else if (engine.equals("x")) {
+            engine = "xray";
         }
         if (!engine.equals("singbox") && !engine.equals("xray")) {
-            throw new IllegalArgumentException("CORE_ENGINE 只能是 singbox 或 xray，收到: " + engine);
+            throw new IllegalArgumentException("ENGINE 只能是 s 或 x，收到: " + engine);
         }
 
         String portText = env("PORT", "8080");
@@ -171,7 +174,7 @@ public final class App {
 
         String trojanPassword = env("TROJAN_PASSWORD", uuid);
 
-        String subKey = env("SUB_KEY", "");
+        String subKey = env("KEY", env("SUB_KEY", ""));
         boolean generatedKey = false;
         if (subKey.isEmpty()) {
             byte[] raw = new byte[24];
@@ -311,7 +314,7 @@ public final class App {
             if (isXhttp(settings, path)) {
                 if (!settings.xhttpEnabled()) {
                     send(socket, 501, "application/json; charset=utf-8",
-                            "{\"ok\":false,\"error\":\"xhttp is only available with CORE_ENGINE=xray\"}");
+                            "{\"ok\":false,\"error\":\"xhttp is only available with ENGINE=x\"}");
                     return;
                 }
                 pipe(socket, in, head, XHTTP_PORT);

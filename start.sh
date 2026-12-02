@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 
 APP_LANG="${APP_LANG:-python}"
 export PORT="${PORT:-8080}"
-export CORE="${CORE:-singbox}"
+export ENGINE="${ENGINE:-s}"
 export WS_PATH="${WS_PATH:-/ws}"
 
 # 首次运行时从 dist/parts/ 还原 .so（分片只是为了适配 GitHub API 的上传大小限制）

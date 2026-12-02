@@ -5,7 +5,7 @@
  *
  * 一个 $PORT 同时提供：
  *   GET /            静态首页（返回 web/index.html）
- *   GET /health      健康检查：200 + 当前语言、CORE_ENGINE、.so Status()
+ *   GET /health      健康检查：200 + 当前语言、ENGINE、.so Status()
  *   GET /sub?key=    订阅链接：VLESS+WS / Trojan+WS / VLESS+XHTTP（适配 PaaS 自动 HTTPS）
  *
  *   路径                    协议              转发到
@@ -16,7 +16,7 @@
  * 入口自己解析 HTTP/1.1 请求头，命中隧道路径后整条 TCP 连接原样转交内核，
  * 所以 WebSocket 升级、XHTTP 的分块上传与长轮询下行都不需要额外处理。
  *
- * 环境变量见 README.md 与 .env.example。
+ * 环境变量见 README.md。
  */
 
 const net = require('net');
@@ -57,11 +57,12 @@ function fail(message) {
 }
 
 function loadSettings() {
-  // CORE_ENGINE 优先，CORE 作为旧名继续兼容
-  let engine = (env('CORE_ENGINE') || env('CORE', 'singbox') || 'singbox').toLowerCase();
-  if (['sing-box', 'sing_box', 'sb'].includes(engine)) engine = 'singbox';
+  // ENGINE 优先，CORE_ENGINE / CORE 作为旧名继续兼容；值 s=singbox、x=xray
+  let engine = (env('ENGINE') || env('CORE_ENGINE') || env('CORE', 's') || 's').toLowerCase();
+  if (['s', 'sing-box', 'sing_box', 'sb'].includes(engine)) engine = 'singbox';
+  else if (engine === 'x') engine = 'xray';
   if (!['singbox', 'xray'].includes(engine)) {
-    fail(`CORE_ENGINE 只能是 singbox 或 xray，收到: ${JSON.stringify(engine)}`);
+    fail(`ENGINE 只能是 s 或 x，收到: ${JSON.stringify(engine)}`);
   }
 
   const portText = env('PORT', '8080');
@@ -85,7 +86,7 @@ function loadSettings() {
 
   const trojanPassword = env('TROJAN_PASSWORD', uuid);
 
-  let subKey = env('SUB_KEY');
+  let subKey = env('KEY') || env('SUB_KEY');
   let generatedKey = false;
   if (!subKey) {
     subKey = crypto.randomBytes(24).toString('base64url');
@@ -411,7 +412,7 @@ function route(socket, parsed, headBytes, rest, ctx) {
   if (isXhttp) {
     if (!settings.xhttpEnabled) {
       return sendJson(socket, 501, {
-        ok: false, error: 'xhttp is only available with CORE_ENGINE=xray',
+        ok: false, error: 'xhttp is only available with ENGINE=x',
       });
     }
     return pipeToBackend(socket, headBytes, rest, XHTTP_PORT);
@@ -459,11 +460,11 @@ function main() {
     console.log(`[core-so-paas] UUID = ${settings.uuid}`);
   }
   if (settings.generatedKey) {
-    console.log(`[core-so-paas] SUB_KEY（自动生成，请保管好）= ${settings.subKey}`);
+    console.log(`[core-so-paas] KEY（自动生成，请保管好）= ${settings.subKey}`);
   } else {
-    console.log(`[core-so-paas] SUB_KEY = ${settings.subKey}`);
+    console.log(`[core-so-paas] KEY = ${settings.subKey}`);
   }
-  console.log('[core-so-paas] 订阅路径 = /sub?key=<SUB_KEY>');
+  console.log('[core-so-paas] 订阅路径 = /sub?key=<KEY>');
 
   const index = loadIndex();
   const ctx = { settings, core, index };
@@ -475,7 +476,7 @@ function main() {
     console.log(`[core-so-paas] 监听 0.0.0.0:${settings.port}`
       + ` | vless-ws ${settings.vlessPath} -> ${VLESS_PORT}`
       + ` | trojan-ws ${settings.trojanPath} -> ${TROJAN_PORT}`
-      + ` | xhttp ${settings.xhttpEnabled ? `${settings.xhttpPath} -> ${XHTTP_PORT}` : '关闭（需要 CORE_ENGINE=xray）'}`
+      + ` | xhttp ${settings.xhttpEnabled ? `${settings.xhttpPath} -> ${XHTTP_PORT}` : '关闭（需要 ENGINE=x）'}`
       + ` | 首页=${index ? 'web/index.html' : '无（回退 JSON）'}`);
   });
 
